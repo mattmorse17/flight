@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SkyRider - Tesla Flight Simulator</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Firebase for real-time multiplayer -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+</head>
+<body>
+    <!-- SPLASH SCREEN -->
+    <div id="splash-screen" class="screen active">
+        <div class="tesla-logo-container">
+            <div class="tesla-t">T</div>
+            <div class="splash-subtitle">PRESENTS</div>
+        </div>
+        <h1 class="game-title">
+            <span class="title-sky">SKY</span><span class="title-rider">RIDER</span>
+        </h1>
+        <div class="tagline">Flight Simulator for Future Pilots</div>
+        <div class="optimus-welcome">
+            <div class="optimus-avatar" id="splash-optimus">
+                <div class="optimus-head">
+                    <div class="optimus-eye left"></div>
+                    <div class="optimus-eye right"></div>
+                    <div class="optimus-mouth"></div>
+                </div>
+                <div class="optimus-body"></div>
+            </div>
+            <div class="speech-bubble">
+                <p>Hey <strong>Captain</strong>! I'm <strong>Optimus</strong>, your co-pilot! Ready to fly? 🚀</p>
+            </div>
+        </div>
+        <input type="text" id="player-name" class="pilot-name-input" placeholder="Enter your pilot name..." maxlength="15" value="Micah">
+        <button class="btn-primary pulse" id="btn-start">
+            <span class="btn-icon">✈️</span> START FLYING!
+        </button>
+        <div class="splash-stats">
+            <div class="stat-item">
+                <span class="stat-number" id="online-count">--</span>
+                <span class="stat-label">Pilots Online</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="flights-today">--</span>
+                <span class="stat-label">Flights Today</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- VEHICLE SELECT SCREEN -->
+    <div id="vehicle-screen" class="screen">
+        <h2 class="screen-title">Choose Your Aircraft</h2>
+        <div class="vehicle-carousel" id="vehicle-carousel">
+            <!-- Vehicles injected by JS -->
+        </div>
+        <div class="vehicle-stats-panel" id="vehicle-stats">
+            <!-- Stats injected by JS -->
+        </div>
+        <button class="btn-primary" id="btn-fly">
+            <span class="btn-icon">🛫</span> LET'S FLY!
+        </button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="screen">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- HUD -->
+        <div class="hud">
+            <div class="hud-top">
+                <div class="hud-left">
+                    <div class="hud-item altitude">
+                        <span class="hud-label">ALT</span>
+                        <span class="hud-value" id="hud-altitude">0</span>
+                        <span class="hud-unit">ft</span>
+                    </div>
+                    <div class="hud-item speed">
+                        <span class="hud-label">SPD</span>
+                        <span class="hud-value" id="hud-speed">0</span>
+                        <span class="hud-unit">kts</span>
+                    </div>
+                </div>
+                <div class="hud-center">
+                    <div class="score-display">
+                        <span class="score-label">SCORE</span>
+                        <span class="score-value" id="hud-score">0</span>
+                    </div>
+                    <div class="combo-display" id="combo-display" style="display:none">
+                        <span class="combo-text">COMBO x</span>
+                        <span class="combo-value" id="combo-value">1</span>
+                    </div>
+                </div>
+                <div class="hud-right">
+                    <div class="hud-item fuel">
+                        <span class="hud-label">FUEL</span>
+                        <div class="fuel-bar">
+                            <div class="fuel-fill" id="fuel-fill"></div>
+                        </div>
+                    </div>
+                    <div class="hud-item coins">
+                        <span class="coin-icon">⚡</span>
+                        <span class="hud-value" id="hud-coins">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Optimus Co-pilot -->
+            <div class="optimus-copilot" id="optimus-copilot">
+                <div class="optimus-mini">
+                    <div class="optimus-head small">
+                        <div class="optimus-eye left small"></div>
+                        <div class="optimus-eye right small"></div>
+                    </div>
+                </div>
+                <div class="copilot-message" id="copilot-message">Looking good, Captain!</div>
+            </div>
+
+            <!-- Minimap -->
+            <div class="minimap" id="minimap">
+                <canvas id="minimap-canvas" width="150" height="150"></canvas>
+            </div>
+
+            <!-- Mission Panel -->
+            <div class="mission-panel" id="mission-panel">
+                <div class="mission-title">MISSION</div>
+                <div class="mission-text" id="mission-text">Fly through the rings!</div>
+                <div class="mission-progress">
+                    <div class="mission-bar">
+                        <div class="mission-fill" id="mission-fill"></div>
+                    </div>
+                    <span id="mission-count">0/5</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Touch Controls (Mobile) -->
+        <div class="touch-controls" id="touch-controls">
+            <div class="touch-stick-zone left" id="touch-left">
+                <div class="touch-stick" id="stick-left"></div>
+            </div>
+            <div class="touch-buttons">
+                <button class="touch-btn boost-btn" id="btn-boost">🚀</button>
+                <button class="touch-btn trick-btn" id="btn-trick">🌀</button>
+            </div>
+        </div>
+
+        <!-- Nearby Players -->
+        <div class="nearby-players" id="nearby-players">
+            <!-- Injected by JS -->
+        </div>
+
+        <!-- Chat -->
+        <div class="chat-panel" id="chat-panel">
+            <div class="chat-toggle" id="chat-toggle">💬</div>
+            <div class="chat-window" id="chat-window" style="display:none">
+                <div class="chat-messages" id="chat-messages"></div>
+                <div class="chat-quick-messages">
+                    <button class="quick-msg" data-msg="Hi! 👋">Hi! 👋</button>
+                    <button class="quick-msg" data-msg="Nice flying! ✈️">Nice! ✈️</button>
+                    <button class="quick-msg" data-msg="Follow me! 🚀">Follow me! 🚀</button>
+                    <button class="quick-msg" data-msg="Race? 🏁">Race? 🏁</button>
+                    <button class="quick-msg" data-msg="Woohoo! 🎉">Woohoo! 🎉</button>
+                    <button class="quick-msg" data-msg="Cool trick! 🌀">Cool! 🌀</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pause Menu -->
+        <div class="pause-overlay" id="pause-overlay" style="display:none">
+            <div class="pause-menu">
+                <h2>PAUSED</h2>
+                <button class="btn-primary" id="btn-resume">▶️ Resume</button>
+                <button class="btn-secondary" id="btn-change-vehicle">🔄 Change Aircraft</button>
+                <button class="btn-secondary" id="btn-leaderboard">🏆 Leaderboard</button>
+                <button class="btn-secondary" id="btn-quit">🏠 Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEADERBOARD SCREEN -->
+    <div id="leaderboard-screen" class="screen">
+        <h2 class="screen-title">🏆 Top Pilots</h2>
+        <div class="leaderboard-tabs">
+            <button class="tab active" data-tab="today">Today</button>
+            <button class="tab" data-tab="alltime">All Time</button>
+        </div>
+        <div class="leaderboard-list" id="leaderboard-list">
+            <!-- Injected by JS -->
+        </div>
+        <div class="share-section">
+            <button class="btn-primary" id="btn-share">📤 Share & Challenge Friends!</button>
+            <div class="share-link-box" id="share-link-box" style="display:none">
+                <input type="text" id="share-link" readonly>
+                <button class="btn-copy" id="btn-copy">📋 Copy</button>
+            </div>
+        </div>
+        <button class="btn-secondary" id="btn-back-menu">← Back to Menu</button>
+    </div>
+
+    <!-- ACHIEVEMENT POPUP -->
+    <div class="achievement-popup" id="achievement-popup" style="display:none">
+        <div class="achievement-icon" id="achievement-icon">🏅</div>
+        <div class="achievement-info">
+            <div class="achievement-label">ACHIEVEMENT UNLOCKED!</div>
+            <div class="achievement-name" id="achievement-name"></div>
+        </div>
+    </div>
+
+    <!-- Audio elements -->
+    <div id="audio-container" style="display:none"></div>
+
+    <script src="js/audio.js"></script>
+    <script src="js/vehicles.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/multiplayer.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
